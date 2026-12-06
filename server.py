@@ -3,6 +3,7 @@ import json
 import os
 import re
 import smtplib
+import sqlite3
 import ssl
 import threading
 import time
@@ -78,7 +79,8 @@ class Handler(SimpleHTTPRequestHandler):
             sender=data["email"].strip()
             if not re.fullmatch(r"[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+",sender) or not data["message"].strip() or len(data["message"])>4000:
                 return self.reply(400,{})
-            if not os.getenv("SMTP_HOST"): return self.reply(503,{"error":"mail_unavailable"})
+            if not isinstance(data.get("name"), str) or not 0 < len(data["name"].strip()) <= 100:
+                return self.reply(400,{})
             with lock:
                 now=time.monotonic()
                 for key in list(last_send):
@@ -86,6 +88,13 @@ class Handler(SimpleHTTPRequestHandler):
                 ip=self.client_address[0]
                 if ip in last_send: return self.reply(429,{})
                 last_send[ip]=now
+            if not os.getenv("SMTP_HOST"):
+                directory = Path(os.getenv("CONTACT_DATA_DIR", ROOT / "private"))
+                directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+                with sqlite3.connect(directory / "inbox.sqlite3") as db:
+                    db.execute("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, received TEXT DEFAULT CURRENT_TIMESTAMP, name TEXT, email TEXT, message TEXT)")
+                    db.execute("INSERT INTO messages(name,email,message) VALUES(?,?,?)", (data["name"],sender,data["message"]))
+                return self.reply(200,{"sent":True})
             msg=EmailMessage()
             msg["From"]=os.environ["MAIL_FROM"]
             msg["To"]="abdoelhadere3@gmail.com"
