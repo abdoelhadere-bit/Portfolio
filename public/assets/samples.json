@@ -1,0 +1,45 @@
+[
+  {
+    "file": "scan-1.png",
+    "reference": "glioma",
+    "boxes": [
+      {
+        "xy": [
+          0.26697489619255066,
+          0.6146892309188843,
+          0.3356585204601288,
+          0.6794142127037048
+        ],
+        "label": "Glioma"
+      }
+    ],
+    "probabilities": {
+      "glioma": 0.81638509,
+      "meningioma": 0.18163313,
+      "no_tumor": 0.00075249985,
+      "pituitary": 0.0012293358
+    }
+  },
+  {
+    "file": "scan-2.png",
+    "reference": "meningioma",
+    "boxes": [
+      {
+        "xy": [
+          0.531304121017456,
+          0.26199662685394287,
+          0.7712731957435608,
+          0.48570549488067627
+        ],
+        "label": "Meningioma"
+      }
+    ],
+    "probabilities": null
+  },
+  {
+    "file": "scan-3.png",
+    "reference": "no_tumor",
+    "boxes": [],
+    "probabilities": null
+  }
+]

@@ -1,0 +1,2 @@
+ultralytics==8.4.228
+Pillow>=10
