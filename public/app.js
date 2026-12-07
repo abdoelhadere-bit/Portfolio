@@ -37,7 +37,10 @@ function render(){
  document.querySelectorAll('.thumb').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)));paintBoxes();
 }
 function reset(){ticket++;reference=false;$('toggle').checked=true;$('details').open=false;if(objectURL){URL.revokeObjectURL(objectURL);objectURL=''}}
-async function run(file,seq,fallback){try{const r=await fetch('./api/scan',{method:'POST',headers:{'Content-Type':file.type},body:file});if(!r.ok)throw Error();const output=await r.json();if(seq!==ticket)return;data=output;mode='live'}catch{if(seq!==ticket)return;data=fallback||{};mode=fallback?'cached':'offline'}render()}
+let browserDetector=false;
+async function run(file,seq,fallback){try{if(browserDetector){
+ const {detect}=await import('./detect.js');const output=await detect(file);if(seq!==ticket)return;data=output;mode='live';render();return
+}const r=await fetch('./api/scan',{method:'POST',headers:{'Content-Type':file.type},body:file});if(!r.ok)throw Error();const output=await r.json();if(seq!==ticket)return;data=output;mode='live'}catch{if(seq!==ticket)return;data=fallback||{};mode=fallback?'cached':'offline'}render()}
 function choose(i){reset();selected=i;source='./assets/'+samples[i].file;data=samples[i];mode='cached';$('upload').value='';render();
  if(liveClassification){const seq=ticket;fetch(source).then(r=>r.blob()).then(blob=>{if(seq===ticket)run(blob,seq,samples[i])}).catch(()=>{});}}
 let liveClassification=false;
@@ -51,5 +54,5 @@ $('form').onsubmit=async e=>{e.preventDefault();const btn=e.submitter;btn.disabl
 $('try').onclick=()=>{const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;document.body.classList.add('zoom');setTimeout(()=>{$('projects').scrollIntoView({behavior:reduced?'instant':'smooth'});document.body.classList.remove('zoom');document.querySelector('.thumb')?.focus({preventScroll:true})},reduced?0:420)};
 translate();
 async function init(){[samples,grid]=await Promise.all(['samples','eta'].map(n=>fetch('./assets/'+n+'.json').then(r=>r.json())));samples.forEach((s,i)=>{const b=document.createElement('button');b.className='thumb';const img=new Image();img.src='./assets/'+s.file;img.alt='';b.append(img);b.onclick=()=>choose(i);$('samples').append(b)});choose(0);translate();
- try{const r=await fetch('./api/status');liveClassification=(await r.json()).classifier===true;if(liveClassification&&selected===0)choose(0)}catch{}}
+ try{const r=await fetch('./api/status');const status=await r.json();browserDetector=status.browserDetector===true;liveClassification=status.classifier===true;if(liveClassification&&selected===0)choose(0)}catch{}}
 init().catch(()=>{$('scanState').textContent=t('offline')});
